@@ -111,7 +111,7 @@ test.describe('Registration', ()=>{
     const reqBody = await JSON.parse(request.postData() ?? '{}')
     expect(reqBody.email).toEqual(email)        // Проверка почты в запросе
     expect(reqBody.password).toEqual(password)  // Проверка пароля в запросе
-    expect(reqBody.subscribed).toBe(true)       // Проверка чекбока подписки на рассылку в запросе
+    expect(reqBody.subscribed).toBe(true)       // Проверка чекбокса подписки на рассылку в запросе
     // Проверка ответа
     const respPromise = page.waitForResponse('https://api.flyvi.dev/api/auth/register')
     const resp = await respPromise					
@@ -162,7 +162,7 @@ test.describe('Sign in', ()=>{
     page.setViewportSize({"width": 1600, "height": 900})
   })
 
-  test('АВТОРИЗАЦИЯ корректными кредами', async({page})=>{
+  test('АВТОРИЗАЦИЯ. Корректные креды', async({page})=>{
     const loginPage = new LoginPage(page)
     const dashboard = new Dashboard(page)
     // Авторизация
@@ -181,6 +181,18 @@ test.describe('Sign in', ()=>{
 
     await page.pause()
 })
+
+test("АВТОРИЗАЦИЯ. Проверка скидки на первую генерацию", async ({page})=>{
+    const loginPage = new LoginPage(page)
+    // Вход в ЛК и перехват АПИ
+    const [meAPI] = await Promise.all([
+        page.waitForResponse('https://api.flyvi.dev/api/auth/me', {timeout:25000}),
+        loginPage.loginTest(creds.testFirstGenerationEmail, creds.testFirstGenerationPassword)
+    ])
+    // Проверка, что есть поля со скидкой на первую генерацию
+    const me = await meAPI.json() 
+    expect(me.user.firstGenerationDiscount).toBe(true)
+  })
 
 test.skip('Восстановить пароль', async ({page})=>{
   const loginPage = new LoginPage(page)
@@ -1449,6 +1461,28 @@ test.describe('ОБЩИЕ ПО ЭДИТОРУ', ()=>{
         await page.pause()
     })
 
+    test('Дашборд. Создание дизайна через попап', async ({page})=>{
+        const dashboard = new Dashboard(page)
+        const editor = new Editor(page)
+        await page.goto('https://flyvi.dev/app')
+        // Вызов попапа
+        await dashboard.createDesignBtn.waitFor()
+        await dashboard.createDesignBtn.click()
+        // Вводим запрос в инпут
+        await dashboard.createDesignDialog.locator('input[type="text"]').fill('логотип')
+        // Проверяем количество найденных элементов
+        const cards = dashboard.createDesignDialog.locator('.design-types-card__icon')
+        expect(await cards.count()).toBeGreaterThan(1)
+        // Выбираем дизайн-тайп для создания
+        await cards.nth(3).click()
+        // Проверка, что открылся редактор
+        await page.waitForURL('**/designs/*')
+        await editor.changeDesignSizeBtn.waitFor()
+        await editor.downloadBtn.waitFor()
+
+        await page.pause()
+    })
+
     test('Папки. Создание дизайна из шаблона в папке', async ({page, context})=>{
         const dashboard = new Dashboard(page)
         // Переход в раздел ПАПКИ
@@ -1478,17 +1512,17 @@ test.describe('ОБЩИЕ ПО ЭДИТОРУ', ()=>{
         const designList = page.locator('.stories-list .v-responsive__content').first()
         await designList.waitFor()
         // Клик по созданию дизайна по своим размерам
-        const customSizeButton = page.locator('.db-design__resize-img')
+        const customSizeButton = page.locator('.categories__item.item:has-text("Свой размер")')
         await customSizeButton.click()
-        // Вводим размеры
-        const widthInput = page.locator('.custom-design-menu input').first()
+        // Вводим размеры в попапе создания дизайна
+        const widthInput = page.locator('.create-design-dialog .v-input__control').nth(0).locator('input')
         await widthInput.clear()
         await widthInput.fill('2222')
-        const height = page.locator('.custom-design-menu input').nth(1)
+        const height = page.locator('.create-design-dialog .v-input__control').nth(1).locator('input')
         await height.clear()
         await height.fill('2222')
         // Создание дизайна
-        const createCustomDesignButton = page.locator('.custom-design-menu button >> text=Создать дизайн')
+        const createCustomDesignButton = page.locator('.create-design-dialog').getByRole('button', {name: "Создать дизайн"})
         await createCustomDesignButton.click()
         // Проверка, что открылся редактор
         await page.waitForURL('**/designs/*')
@@ -1562,13 +1596,34 @@ test.describe('ОБЩИЕ ПО ЭДИТОРУ', ()=>{
         await page.pause()
     })
 
-    test("Дашборд. Конвертация PPTX в эдитор", async({page, context})=>{
+    test('Дашборд. Создание дизайна из загруженного фото через попап', async({page})=>{
+        const dashboard = new Dashboard(page)
+        const editor = new Editor(page)
+        // Переход в Дашборд
+        await page.goto('https://flyvi.dev/app')
+        // Вызов попапа
+        await dashboard.createDesignBtn.click()
+        // Загрузка своего фото        
+        const [fileChooser] = await Promise.all([
+            page.waitForEvent('filechooser'),            
+            dashboard.createDesignDialog.getByText("Загрузить изображение").click()
+        ])        
+        await fileChooser.setFiles('tests/resources/test2.jpg')
+        // Проверка, что открылся дизайн
+        await editor.changesSavedBtn.waitFor({timeout: 25000}) 
+        // Проверка, что в дизайне есть фото
+        await editor.decor.waitFor()    
+
+        await page.pause()
+    })
+
+    test("Дашборд. Импорт из PPTX", async({page, context})=>{
         const dashboard = new Dashboard(page)
         const editor = new Editor(page)
         // Переход на Дашборд
         await page.goto('https://flyvi.dev/app')
         // Клик по кнопке конвертации презы и выбираем сам файл
-        const pptxImport = page.locator('.db-design.upload:has(img[src="/app/_nuxt/img/29e6e5b.svg"])')
+        const pptxImport = page.locator('.categories-wrapper .categories__item.item:has-text("Импорт из PPTX")')
         await pptxImport.waitFor()
         const [uploadFile] = await Promise.all([
             page.waitForEvent('filechooser'),
@@ -1581,6 +1636,54 @@ test.describe('ОБЩИЕ ПО ЭДИТОРУ', ()=>{
         ])
         // Проверка отображения картинки в созданном дизайне
         await editor.decor.locator('img[src*="/brands-custom/"]').waitFor()
+        
+        await page.pause()
+    })
+
+    test("Дашборд. Импорт из PPTX через попап", async({page, context})=>{
+        const dashboard = new Dashboard(page)
+        const editor = new Editor(page)
+        // Переход на Дашборд
+        await page.goto('https://flyvi.dev/app')
+        // Открываем попап
+        await dashboard.createDesignBtn.click()
+        // Клик по кнопке конвертации презы и выбираем сам файл
+        const pptxImport = dashboard.createDesignDialog.getByText('Импорт из PowerPoint')
+        await pptxImport.waitFor()
+        const [uploadFile] = await Promise.all([
+            page.waitForEvent('filechooser'),
+            pptxImport.click()
+        ])
+        // Проверяем, что открывается Редактор
+        await Promise.all([
+            editor.downloadBtn.waitFor({timeout: 45000}),
+            uploadFile.setFiles('tests/resources/HHH.pptx')
+        ])
+        // Проверка отображения картинки в созданном дизайне
+        await editor.decor.locator('img[src*="/brands-custom/"]').waitFor()
+        
+        await page.pause()
+    })
+
+    test.skip('Дашборд. ИИ-Расслоёнка', async({page})=>{
+        const dashboard = new Dashboard(page)
+        const editor = new Editor(page)
+        // Переход на Дашборд
+        await page.goto('https://flyvi.dev/app')
+        // Клик по кнопке ИИ-Расслоения и выбираем сам файл
+        const pptxImport = page.locator('.slick-track').getByText('ИИ-Расслоенка')
+        await pptxImport.waitFor()
+        const [uploadFile] = await Promise.all([
+            page.waitForEvent('filechooser'),
+            pptxImport.click()
+        ])
+        // Проверяем, что открывается Редактор
+        await Promise.all([
+            editor.downloadBtn.waitFor({timeout: 55000}),
+            uploadFile.setFiles('tests/resources/test3.png')
+        ])
+        // Проверка отображения картинки в созданном дизайне
+        await expect(editor.decor).toHaveCount(2)
         
         await page.pause()
     })
@@ -1646,7 +1749,7 @@ test.describe('ОБЩИЕ ПО ЭДИТОРУ', ()=>{
         // Создание ДОСКИ
         const [newTab] = await Promise.all([
             context.waitForEvent('page'),
-            page.locator('.item__text').getByText('Онлайн-доска').click()  // Клик по кнопке
+            page.locator('.categories-wrapper .categories__item.item.c:has-text("Доска")').click()  // Клик по кнопке
         ])
         // Проверяем, что отображается кнопка Доступа и название дизайна
         const accessBtn = newTab.locator('#editorHeader button:has-text("Выбрать альбом")')        
@@ -1927,9 +2030,9 @@ test.describe('ОБЩИЕ ПО ЭДИТОРУ', ()=>{
         await page.goto('https://flyvi.dev/app')
         await dashboard.createDesignBtn.waitFor()
         // Клик по кнопке "Задать свой размер"
-        await page.locator('text=Задать свой размер').click()
-        const widthInput = page.locator('.resize-dialog input').first()
-        const createDesignBtn = page.locator('.resize-dialog').getByRole('button', {name: "Создать дизайн"})
+        await page.locator('.categories-wrapper [data-dashboard-navigation-hint="custom-format"]:has-text("Свой размер")').click()
+        const widthInput = page.locator('.create-design-dialog input').first()
+        const createDesignBtn = page.locator('.create-design-dialog').getByRole('button', {name: "Создать дизайн"})
         // Ввод в инпут ШИРИНЫ значения больше допустимого
         await widthInput.clear()
         await widthInput.fill('3001')
@@ -1949,9 +2052,9 @@ test.describe('ОБЩИЕ ПО ЭДИТОРУ', ()=>{
         await page.goto('https://flyvi.dev/app')
         await dashboard.createDesignBtn.waitFor()
         // Клик по кнопке "Задать свой размер"
-        await page.locator('text=Задать свой размер').click()
-        const widthInput = page.locator('.resize-dialog input').nth(1)
-        const createDesignBtn = page.locator('.resize-dialog').getByRole('button', {name: "Создать дизайн"})
+        await page.locator('.categories-wrapper [data-dashboard-navigation-hint="custom-format"]:has-text("Свой размер")').click()
+        const widthInput = page.locator('.create-design-dialog input').nth(1)
+        const createDesignBtn = page.locator('.create-design-dialog').getByRole('button', {name: "Создать дизайн"})
         // Ввод в инпут ВЫСОТЫ значения больше допустимого
         await widthInput.clear()
         await widthInput.fill('3001')
@@ -1971,9 +2074,9 @@ test.describe('ОБЩИЕ ПО ЭДИТОРУ', ()=>{
         await page.goto('https://flyvi.dev/app')
         await dashboard.createDesignBtn.waitFor()
         // Клик по кнопке "Задать свой размер"
-        await page.locator('text=Задать свой размер').click()
-        const widthInput = page.locator('.resize-dialog input').first()
-        const createDesignBtn = page.locator('.resize-dialog').getByRole('button', {name: "Создать дизайн"})
+        await page.locator('.categories-wrapper [data-dashboard-navigation-hint="custom-format"]:has-text("Свой размер")').click()
+        const widthInput = page.locator('.create-design-dialog input').first()
+        const createDesignBtn = page.locator('.create-design-dialog').getByRole('button', {name: "Создать дизайн"})
         // Ввод в инпут ШИРИНЫ значения меньше допустимого
         await widthInput.clear()
         await widthInput.fill('49')
@@ -1993,9 +2096,9 @@ test.describe('ОБЩИЕ ПО ЭДИТОРУ', ()=>{
         await page.goto('https://flyvi.dev/app')
         await dashboard.createDesignBtn.waitFor()
         // Клик по кнопке "Задать свой размер"
-        await page.locator('text=Задать свой размер').click()
-        const widthInput = page.locator('.resize-dialog input').nth(1)
-        const createDesignBtn = page.locator('.resize-dialog').getByRole('button', {name: "Создать дизайн"})
+        await page.locator('.categories-wrapper [data-dashboard-navigation-hint="custom-format"]:has-text("Свой размер")').click()
+        const widthInput = page.locator('.create-design-dialog input').nth(1)
+        const createDesignBtn = page.locator('.create-design-dialog').getByRole('button', {name: "Создать дизайн"})
         // Ввод в инпут ВЫСОТЫ значения меньше допустимого
         await widthInput.clear()
         await widthInput.fill('49')
