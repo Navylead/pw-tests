@@ -8,6 +8,7 @@ export class AiWorkshop {
     readonly tokenCount: Locator
     readonly imgGenerateBtn: Locator
     readonly generateBtn: Locator
+    readonly presentationEditMenu: Locator
 
     constructor(page: Page){
         this.page = page
@@ -17,6 +18,7 @@ export class AiWorkshop {
         this.tokenCount = page.locator('.header .tokens-count_container_count')                         // Счётчик токенов
         this.aiImage = page.locator('[class="ai-generator__history"] img[src*="ai-history"]').first()   // Сгенерированное фото в ии-мастерской
         this.proBanner = page.locator('.dialog-box')                                                    // Банер ПРО-подписки в ии-мастерской
+        this.presentationEditMenu = page.locator('.presentation-edit__menu')                            // Меню редактирования презентаций
         
     }
 

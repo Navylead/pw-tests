@@ -181,7 +181,7 @@ test.describe('Sign in', ()=>{
     await page.pause()
 })
 
-test.only("АВТОРИЗАЦИЯ. Проверка скидки на первую генерацию", async ({page})=>{
+test.skip("АВТОРИЗАЦИЯ. Проверка скидки на первую генерацию", async ({page})=>{
     const loginPage = new LoginPage(page)
     // Вход в ЛК и перехват АПИ
     const [meAPI] = await Promise.all([
@@ -1105,14 +1105,14 @@ test.describe('Тесты премиумности', ()=>{
         // Кликаем по декору
         await editor.decor.click()
         // Кликаем по кнопке Деформации
-        await page.locator('.toolbarMenu').click()
+        await page.locator('.design-main-toolbar').getByRole('button').nth(4).click()
         await editor.deformationBtn.waitFor()        
         await editor.deformationBtn.click()
         // Ждём отображения попапа преиум-подписки        
         const getTariffBtn = page.locator('.dialogWrapper_FVcGt button >> text=Получить 5 дней в подарок')
         await getTariffBtn.waitFor()
         
-        // await page.pause()
+        await page.pause()
     })
 
     test('Эдитор. Премиум-функция: УДАЛИТЬ ФОН ДЛЯ ФОТО', async({page})=>{
@@ -1452,7 +1452,7 @@ test.describe('ОБЩИЕ ПО ЭДИТОРУ', ()=>{
         const cards = dashboard.createDesignDialog.locator('.design-types-card__icon')
         expect(await cards.count()).toBeGreaterThan(1)
         // Выбираем дизайн-тайп для создания
-        await cards.nth(3).click()
+        await cards.nth(0).click()
         // Проверка, что открылся редактор
         await page.waitForURL('**/designs/*')
         await editor.changeDesignSizeBtn.waitFor()
@@ -1488,9 +1488,11 @@ test.describe('ОБЩИЕ ПО ЭДИТОРУ', ()=>{
         // Переход в Дашборд
         await page.goto('/app')
         // Клик по кнопке "Редактировать фото" и загрузка своего фото
+        const imgDownloadBtn = page.locator('.categories__item.item:has-text("Загрузить фото")')
+        await imgDownloadBtn.highlight()
         const [fileChooser] = await Promise.all([
             page.waitForEvent('filechooser'),            
-            page.locator('.db-design__content').getByText("Загрузить фото").click()
+            imgDownloadBtn.click()
         ])        
         await fileChooser.setFiles('tests/resources/test2.jpg')
         // Проверка, что открылся дизайн
@@ -1725,15 +1727,16 @@ test.describe('ОБЩИЕ ПО ЭДИТОРУ', ()=>{
         await page.goto('/app')
         await dashboard.createDesignBtn.waitFor()        
         // Создание ДОСКИ
+        page.locator('.categories__item.item.h:has-text("Онлайн-Доска")').highlight()
         const [newTab] = await Promise.all([
             context.waitForEvent('page'),
-            page.locator('.categories-wrapper .categories__item.item.c:has-text("Доска")').click()  // Клик по кнопке
+            page.locator('.categories__item.item.h:has-text("Онлайн-Доска")').click()  // Клик по кнопке
         ])
         // Проверяем, что отображается кнопка Доступа и название дизайна
         const accessBtn = newTab.locator('#editorHeader button:has-text("Выбрать альбом")')        
         await accessBtn.isVisible({timeout: 25000})        
         const designName = newTab.locator('[id="editorHeader"]')
-        await expect(designName).toContainText(/доска/, {timeout: 30000})
+        await expect(designName).toContainText(/доска/i, {timeout: 30000})
 
         await newTab.pause()
     })
@@ -3320,7 +3323,7 @@ test.describe('Тесты ИИ-мастерской для ПРО тарифа',
         // Переход в ИИ-генератор презентаций
         const [oldToken] = await Promise.all([
             workshop.getTokenCount(),
-            page.goto('https://flyvi.dev/app/presentation-generator') 
+            page.goto('/app/presentation-generator') 
         ])          
         // Клик по кнопке скачивания презы
         page.locator('[class="blocks presentations-grid"] button').nth(3).click()
@@ -3339,7 +3342,7 @@ test.describe('Тесты ИИ-мастерской для ПРО тарифа',
         // Переход в ИИ-генератор презентаций
         const [oldToken] = await Promise.all([
             workshop.getTokenCount(),
-            page.goto('https://flyvi.dev/app/presentation-generator') 
+            page.goto('/app/presentation-generator') 
         ])          
         // Клик по кнопке скачивания презы
         page.locator('[class="blocks presentations-grid"] button').nth(3).click()

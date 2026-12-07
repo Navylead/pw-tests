@@ -3509,7 +3509,7 @@ test.describe('Тесты ИИ-мастерской для ПРО тарифа',
         await page.pause()
     })
 
-    test('💾 💾 💾 ИИ-ПРЕЗЕНТАЦИИ. Создание дизайна из презентации через историю генерации', async({page, context}) => {
+    test.only('💾 💾 💾 ИИ-ПРЕЗЕНТАЦИИ. Ручное редактирование презентации через историю генерации', async({page, context}) => {
         const workshop = new AiWorkshop(page)                   
         // Переход в ИИ-генератор презентаций
         const [oldToken] = await Promise.all([
@@ -3518,6 +3518,7 @@ test.describe('Тесты ИИ-мастерской для ПРО тарифа',
         ])          
         // Клик по кнопке создания дизайна из презы
         await page.locator('[class="blocks presentations-grid"] button').nth(4).click()
+        await workshop.presentationEditMenu.getByRole('button', {name: "Вручную"}).click()
         await page.locator('.loader').waitFor()
         // Проверяем, что дизайн создался
         const newTab = await context.waitForEvent('page', {timeout: 30000})
@@ -3526,7 +3527,7 @@ test.describe('Тесты ИИ-мастерской для ПРО тарифа',
         await page.pause()
     })
 
-    test('💾 💾 💾 ИИ-ПРЕЗЕНТАЦИИ. Создание дизайна из презентации через попап презы', async({page, context}) => {
+    test('💾 💾 💾 ИИ-ПРЕЗЕНТАЦИИ. Ручное редактирование презентации через попап презы', async({page, context}) => {
         const workshop = new AiWorkshop(page)                   
         // Переход в ИИ-генератор презентаций
         const [oldToken] = await Promise.all([
@@ -3545,7 +3546,7 @@ test.describe('Тесты ИИ-мастерской для ПРО тарифа',
         await page.pause()
     })
 
-    test('💾 💾 💾 ИИ-ПРЕЗЕНТАЦИИ. Создание дизайна из презентации через полноэкранный попап', async({page, context}) => {
+    test('💾 💾 💾 ИИ-ПРЕЗЕНТАЦИИ. Ручное редактирование презентации через полноэкранный попап', async({page, context}) => {
         const workshop = new AiWorkshop(page)                   
         // Переход в ИИ-генератор презентаций
         const [oldToken] = await Promise.all([

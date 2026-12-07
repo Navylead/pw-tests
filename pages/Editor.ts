@@ -29,7 +29,7 @@ export class Editor {
         this.continueBtn = page.locator('.dialog-wrapper button >> text = Продолжить редактирование') // Кнопка Продолжить редактирование
         this.changeDesignSizeBtn = page.locator('#editorHeader button >> text=Изменить размер')       // Кнопка редактирования размера дизайна
         this.deleteBgBtn = page.locator('button >> text=Удалить фон')                                 // Кнопка Удалить Фон
-        this.deformationBtn = page.locator('#editorToolbar button:has(g[mask="url(#mask0_17110_5152)"])') // Кнопка Деформации
+        this.deformationBtn = page.locator('.defaultPanel button').nth(1)                             // Кнопка Деформации
         this.eraserBtn = page.locator('#editorToolbar button:has([d="M4.50001 8L11 14.5"])')              // Кнопка Ластика
         this.basketBtn = page.locator('#editorToolbar .defaultPanel_oVC9j button').nth(3)                 // Кнопка Корзина
         this.aiEditorBtn = page.locator('#editorToolbar button:has-text("Редактировать")')                // Кнопка ИИ-редактора

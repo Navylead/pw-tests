@@ -1,0 +1,17 @@
+{
+    "Print to console": {
+        "prefix": "cc",
+        "body": [
+            "console.log('$1');"
+        ],
+        "description": "Log output to console"
+    },
+
+    "Test only": {
+        "prefix": "oo",
+        "body": [
+            "test.only"
+        ],
+        "description": "Test only"
+    }
+}
