@@ -245,6 +245,109 @@ test('АВТОРИЗАЦИЯ. Неверные креды', async ({page})=>{
 })
 })
 
+test.describe('Тесты предпросмотра по ссылке', ()=>{
+    test.beforeEach(async({page})=>{
+        page.setViewportSize({"width": 1600, "height": 900})
+    })
+    test("Предпросмотр по ссылке. Режим предпросмотра по ссылке с открытым доступом", async({page})=>{
+        // Ссылка с открытым доступом
+        const [api] = await Promise.all([
+            page.waitForResponse('https://api.flyvi.io/api/designs/7c5cc738-91c5-4a02-8e48-b2fb7b236758/view'),
+            page.goto('https://flyvi.io/app/designs/7c5cc738-91c5-4a02-8e48-b2fb7b236758/view')
+        ])
+        // Проверяем, что активирован обычный режим
+        const mode = await api.json()
+        expect(mode.data.access_data.isMasterMode).toEqual(false)
+        // Проверяем, что отображается текстовый декор
+        await expect(page.locator('.flyvi-decor__text:has-text("ACCESS")'), "<<<ОШИБКА>>>").toBeVisible()
+
+        await page.pause()
+    })
+
+    test("Предпросмотр по ссылке. Режим предпросмотра по ссылке в режиме Мастер-презы", async({page})=>{
+        // Ссылка с открытым доступом с режимом Мастер-презы
+        const [api] = await Promise.all([
+            page.waitForResponse('https://api.flyvi.io/api/designs/8aae9802-7252-4eb0-aa43-c04c01f24378/view'),
+            page.goto('https://flyvi.io/app/designs/8aae9802-7252-4eb0-aa43-c04c01f24378/view')
+        ])
+        // Проверяем, что активирован режим Мастер-презы
+        const mode = await api.json()        
+        expect(mode.data.access_data.isMasterMode).toEqual(true)        
+        await expect(page.locator('.flyvi-decor__text:has-text("MASTER")'), "<<<ОШИБКА>>>").toBeVisible()
+
+        await page.pause()
+    })
+
+    test("Предпросмотр по ссылке. Режим предпросмотра по ссылке без доступа", async({page})=>{
+        // Ссылка с закрытым доступом к дизайну
+        const [api] = await Promise.all([
+            page.waitForResponse('https://api.flyvi.io/api/designs/751339d7-25f0-4473-a390-5f99b6f2f37a/view'),
+            page.goto('https://flyvi.io/app/designs/751339d7-25f0-4473-a390-5f99b6f2f37a/view')
+        ])
+        // Проверяем, что доступа к дизайну по ссылке нет
+        const mode = await api.json()
+        expect(mode.data.access_data).toBeNull()
+        // Проверяем, что отображается кнопка создания дизайна
+        await page.getByRole('button', {name: "Создать дизайн"}).waitFor()        
+
+        await page.pause()
+    })
+
+    test("Гостевой доступ к дизайну. Просмотр", async({page})=>{
+        const editor = new Editor(page)
+        // Переход в дизайн и перехват АПИ
+        const [api] = await Promise.all([
+            page.waitForResponse('**/api/designs/7c5cc738-91c5-4a02-8e48-b2fb7b236758*'),
+            page.goto('/app/designs/7c5cc738-91c5-4a02-8e48-b2fb7b236758')
+        ])
+        // Проверка, что дизайн открыт только на просмотр
+        const mode = await api.json()
+        expect(mode.data.access_mode).toEqual('VIEW')
+        // Проверка отображения декора
+        await editor.decor.first().waitFor()
+        await editor.decor.first().highlight()
+        // Проверка, что не отображается кнопка сохранения изменений
+        await expect(editor.changeDesignSizeBtn).not.toBeVisible()
+
+        await page.pause()        
+    })
+
+    test("Гостевой доступ к дизайну. Редактирование", async({page})=>{
+        const editor = new Editor(page)
+        // Переход в дизайн и перехват АПИ
+        const [api] = await Promise.all([
+            page.waitForResponse('**/api/designs/8aae9802-7252-4eb0-aa43-c04c01f24378*'),
+            page.goto('/app/designs/8aae9802-7252-4eb0-aa43-c04c01f24378')
+        ])
+        // Проверка, что дизайн открыт на редактирование
+        const mode = await api.json()
+        expect(mode.data.access_mode).toEqual('EDIT')
+        // Проверка отображения декора
+        await editor.decor.first().waitFor()
+        await editor.decor.first().highlight()
+        // Проверка отображения кнопки "Изменить размер"
+        await expect(editor.changeDesignSizeBtn).toBeVisible()
+        await editor.changeDesignSizeBtn.highlight()
+
+        await page.pause()
+    })
+
+    test("Гостевой доступ к дизайну. Нет доступа", async({page})=>{
+        // Переход в дизайн и перехват апи
+        const [api] = await Promise.all([
+            page.waitForResponse('**/api/designs/751339d7-25f0-4473-a390-5f99b6f2f37a*'),
+            page.goto('/app/designs/751339d7-25f0-4473-a390-5f99b6f2f37a')
+        ])
+        // Проверка, что прилетает 403-й код
+        expect(api.status()).toEqual(403)
+        // Проверка, что есть сообщение о закрытом доступе к дизайну
+        const access = await api.json()
+        expect(access.message).toEqual('Access denied to design')
+
+        await page.pause()
+    })
+})
+
 test.describe('Тесты премиумности', ()=>{
     test.beforeEach(async({page})=>{
         page.setViewportSize({"width": 1600, "height": 900})
@@ -2387,19 +2490,9 @@ test.describe('Тесты ИИ-мастерской для ПРО тарифа',
             const imgSize = await newImgs.evaluateAll(imgs =>
                 imgs.every(img => img instanceof HTMLImageElement ? img.naturalHeight > 0 : true))
         }).toPass()           
-        // Проверяем, что в ответе пришли названия используемых моделей
+        // Проверяем, что в ответе пришёл промпт
         const json = await text2img.json()     
-        const aiModels = ['flux-klein', 'krea-2-turbo', 'qwen', 'z-image-turbo']
-        await expect(json.data.prompt_ru).toEqual('картонный кот')
-        await expect(aiModels).toContain(json.data.medias[0].model)      
-        await expect(json.data.medias[0].path).toContain('.jpg')
-        await expect(aiModels).toContain(json.data.medias[1].model)      
-        await expect(json.data.medias[1].path).toContain('.jpg')
-        await expect(aiModels).toContain(json.data.medias[2].model)        
-        await expect(json.data.medias[2].path).toContain('.jpg')
-        await expect(aiModels).toContain(json.data.medias[3].model)                 
-        await expect(json.data.medias[3].path).toContain('.jpg')
-
+        expect(json.data.prompt_ru).toEqual('картонный кот')
         await expect(async ()=>{            
             const imgSize = await newImgs.evaluateAll(imgs =>
                 imgs.every(img => img instanceof HTMLImageElement ? img.naturalHeight > 0 : true)

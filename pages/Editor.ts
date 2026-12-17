@@ -23,15 +23,16 @@ export class Editor {
         this.page = page        
         this.decor = page.locator('.story-box-inner__wrapper .decor-layer')                 // Любой декор на холсте
         this.canvas = page.locator('.story-box-inner__wrapper')                             // Холст
-        this.canvasBackground = page.locator('.flyvi-decor-background-wrapper')             // Бэкграунд холста
+        this.canvasBackground = page.locator('.flyvi-decor-background')                     // Бэкграунд холста
         this.downloadBtn = page.locator('.header button', {hasText:'Скачать'})              // Кнопка скачивани дизайна
-        this.changesSavedBtn = page.locator('header button >> text=Изменения сохранены')    // Кнопка Изменения сохранены
-        this.continueBtn = page.locator('.dialog-wrapper button >> text = Продолжить редактирование') // Кнопка Продолжить редактирование
-        this.changeDesignSizeBtn = page.locator('#editorHeader button >> text=Изменить размер')       // Кнопка редактирования размера дизайна
-        this.deleteBgBtn = page.locator('button >> text=Удалить фон')                                 // Кнопка Удалить Фон
+        // this.copyBtn = pag                                                               // Кнопка "Копировать дизайн"
+        this.changesSavedBtn = page.locator('header button >> text=Изменения сохранены')    // Кнопка "Изменения сохранены"
+        this.continueBtn = page.locator('.dialog-wrapper button >> text = Продолжить редактирование') // Кнопка "Продолжить редактирование"
+        this.changeDesignSizeBtn = page.getByRole('button', {name: "Изменить размер"})                // Кнопка "Изменить размер"
+        this.deleteBgBtn = page.locator('button >> text=Удалить фон')                                 // Кнопка "Удалить Фон"
         this.deformationBtn = page.locator('.defaultPanel button').nth(1)                             // Кнопка Деформации
         this.eraserBtn = page.locator('#editorToolbar button:has([d="M4.50001 8L11 14.5"])')              // Кнопка Ластика
-        this.basketBtn = page.locator('#editorToolbar .defaultPanel_oVC9j button').nth(3)                 // Кнопка Корзина
+        this.basketBtn = page.locator('#editorToolbar .defaultPanel_oVC9j button').nth(3)                 // Кнопка "Корзина"
         this.aiEditorBtn = page.locator('#editorToolbar button:has-text("Редактировать")')                // Кнопка ИИ-редактора
         this.tokensCountAiEditor = page.locator('.tokens .tokens-count_container_count')                  // Счётчик токенов в ИИ-редакторе
         this.proBanner = page.locator('.dialogWrapper_FVcGt button:has-text("Получить бесплатную пробную версию")')    // Баннер 1 тарифа ПРО
